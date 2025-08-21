@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A I G [Nihal Gupta]</title>
+  <style>
+     .container {
+      max-width: 800px;
+      margin: 24px auto 0;
+      background: #f2f5fb;
+      border-radius: 12px;
+      box-shadow: 0 3px 18px #aec6e7;
+      padding: 22px 42px 30px 42px;
+    }   
+
+    .header-logo {
+      background: purple;
+      color:#ffee8c;
+      font-weight: bold;
+      border-radius: 50%;
+      width: 90px;
+      height: 85px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      letter-spacing: .5px;
+      margin-right: 18px; }
+            
+    
+    body {background: #d6e1f4; font-family: Arial, sans-serif; margin: 20px; }
+    .container { display: flex; gap: 20px; }
+    form { width: 40%; padding: 15px; border: 2px solid #2f4f2f; }
+    .invoice-box { width: 60%; border: 2px solid #2f4f2f; padding: 20px; }
+    .header { display: flex; justify-content: space-between; }
+    .title-bar { background: #2f4f2f; color: white; font-weight: bold; padding: 6px; text-align: center; margin: 10px 0; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+    table, th, td { border: 1px solid #2f4f2f; padding: 6px; font-size: 14px; }
+    th { background: #2f4f2f; color: white; }
+    .footer-signature { margin-top: 40px; text-align: right; }
+    input, textarea, select { width: 100%; padding: 6px; margin: 4px 0; }
+    button { padding: 8px 15px; margin-top: 10px; background: #2f4f2f; color: white; border: none; cursor: pointer; }
+    button:hover {background-color: blue; color: #fff; transform: scale(1.05); transition: all 0.3s ease; }
+  </style>
+
+  <!-- Add html2pdf.js CDN for PDF generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+
+<h2><div class="container">
+    <!-- Header & Logo -->
+    <div class="header">
+      <div class="header-logo"><h1>NG</h1></div>
+      <div>
+        <div class="header-title"><h2><p style="color:purple;"><u>Automated Invoice Generator</u></p></h2></div>
+          <h5><i><p style="color : green;">Fill out the form to Generate Automatic Invoice by Performing Dynamic Calculations to maintain Taxes/GST payment Status.</p></i></h5>
+      </div>
+    </div></h2>
+ 
+<div class="container">
+  <!-- Form Section -->
+  <form id="invoiceForm">
+    <h3>Enter Invoice Details</h3>
+    <label>Company Name: <input type="text" id="companyName"></label>
+    <label>Address: <input type="text" id="companyAddress"></label>
+    <label>Phone: <input type="text" id="companyPhone"></label>
+    <label>Email: <input type="text" id="companyEmail"></label>
+
+    <label>Customer Name: <input type="text" id="customerName"></label>
+    <label>Customer Address: <input type="text" id="customerAddress"></label>
+    
+    <label>Invoice No: <input type="text" id="invoiceNo"></label>
+    <label>Date: <input type="date" id="invoiceDate"></label>
+
+    <h4>Add Item</h4>
+    <label>Item Name: <input type="text" id="itemName"></label>
+    <label>HSN/SAC: <input type="text" id="itemHSN"></label>
+    <label>Qty: <input type="number" id="itemQty"></label>
+    <label>Price/Unit: <input type="number" id="itemPrice" step="0.01"></label>
+    <label>Discount: <input type="number" id="itemDiscount" step="0.01"></label>
+    <button type="button" onclick="addItem()">Add Item</button>
+
+    <h4>GST & Payment</h4>
+    <label>GST (%) : <input type="number" id="gstPercent" value="18"></label>
+    <label>Payment Status:
+      <select id="paymentStatus">
+        <option value="Pending">Pending</option>
+        <option value="Paid">Paid</option>
+        <option value="Partial">Partial</option>
+      </select>
+    </label>
+    <label>Payment Date: <input type="date" id="paymentDate"></label>
+
+    <h4>Bank Details</h4>
+    <label>Bank Name: <input type="text" id="bankName"></label>
+    <label>Account No: <input type="text" id="bankAccount"></label>
+    <label>IFSC Code: <input type="text" id="bankIfsc"></label>
+    <label>Account Holder: <input type="text" id="bankHolder"></label>
+
+    <button type="button" onclick="generateInvoice()">Generate Invoice 🖨️</button>
+    <button type="button" onclick="window.print()">Download Invoice ⬇️</button>
+    
+    <button type="button" onclick="sendEmail()">Send via Email 📧</button>
+  </form>
+
+  <!-- Invoice Preview -->
+  <div class="invoice-box" id="invoiceOutput">
+    <div class="header">
+      <div>
+        <p><b>Company Name:</b> <span id="outCompanyName"></span></p>
+        <p><b>Address:</b> <span id="outCompanyAddress"></span></p>
+        <p><b>Phone:</b> <span id="outCompanyPhone"></span></p>
+        <p><b>Email:</b> <span id="outCompanyEmail"></span></p>
+      </div>
+      <div class="logo"></div>
+    </div>
+
+    <div class="title-bar">Customer Details</div>
+    
+    <p><b>Bill To:</b> <span id="outCustomerName"></span></p>
+    <p><b>Address:</b> <span id="outCustomerAddress"></span></p>
+    <p><b>Invoice No:</b> <span id="outInvoiceNo"></span> | <b>Date:</b> <span id="outInvoiceDate"></span></p>
+
+    <table id="itemsTable">
+      <tr>
+        <th>SL No</th>
+        <th>Item Name</th>
+        <th>HSN/SAC</th>
+        <th>Quantity</th>
+        <th>Price/Unit</th>
+        <th>Discount</th>
+        <th>Amount</th>
+      </tr>
+    </table>
+    <p><b>Subtotal:</b> ₹<span id="outSubtotal">0.00</span></p>
+    <p><b>GST (₹):</b> <span id="outGST">0.00</span></p>
+    <p><b>Total (Incl. GST):</b> ₹<span id="outTotal">0.00</span></p>
+    <p><b>Payment Status:</b> <span id="outPaymentStatus"></span></p>
+    <p><b>Payment Date:</b> <span id="outPaymentDate"></span></p>
+
+    <div>
+      <p><b>Pay To:</b></p>
+      <p>Bank: <span id="outBankName"></span></p>
+      <p>Account: <span id="outBankAccount"></span></p>
+      <p>IFSC: <span id="outBankIfsc"></span></p>
+      <p>Holder: <span id="outBankHolder"></span></p>
+    </div>
+
+    <div class="footer-signature">
+      Digitally signed by NG
+    </div>
+  </div>
+</div>
+
+<script>
+  let items = []; // each item: {name, hsn, qty, price, discount, amount}
+  let itemCount = 0;
+
+  function addItem() {
+    const name = document.getElementById("itemName").value;
+    const hsn = document.getElementById("itemHSN").value;
+    const qty = parseFloat(document.getElementById("itemQty").value);
+    const price = parseFloat(document.getElementById("itemPrice").value);
+    const discount = parseFloat(document.getElementById("itemDiscount").value) || 0;
+
+    if (!name || !qty || !price) {
+      alert("Enter Item Name, Quantity and Price!");
+      return;
+    }
+
+    const amount = (qty * price) - discount;
+    items.push({name, hsn, qty, price, discount, amount});
+    itemCount++;
+
+    const table = document.getElementById("itemsTable");
+    let row = table.insertRow();
+    row.innerHTML = `
+      <td>${itemCount}</td>
+      <td>${name}</td>
+      <td>${hsn}</td>
+      <td>${qty}</td>
+      <td>₹${price.toFixed(2)}</td>
+      <td>₹${discount.toFixed(2)}</td>
+      <td>₹${amount.toFixed(2)}</td>
+    `;
+
+    recalculateTotals();
+
+    // Clear item inputs
+    document.getElementById("itemName").value = "";
+    document.getElementById("itemHSN").value = "";
+    document.getElementById("itemQty").value = "";
+    document.getElementById("itemPrice").value = "";
+    document.getElementById("itemDiscount").value = "";
+  }
+
+  function recalculateTotals() {
+    const subtotal = items.reduce((acc, item) => acc + item.amount, 0);
+    document.getElementById("outSubtotal").innerText = subtotal.toFixed(2);
+    const gstPercent = parseFloat(document.getElementById("gstPercent").value) || 0;
+    const gstAmount = subtotal * gstPercent / 100;
+    document.getElementById("outGST").innerText = gstAmount.toFixed(2);
+    document.getElementById("outTotal").innerText = (subtotal + gstAmount).toFixed(2);
+  }
+
+  function generateInvoice() {
+    document.getElementById("outCompanyName").innerText = document.getElementById("companyName").value;
+    document.getElementById("outCompanyAddress").innerText = document.getElementById("companyAddress").value;
+    document.getElementById("outCompanyPhone").innerText = document.getElementById("companyPhone").value;
+    document.getElementById("outCompanyEmail").innerText = document.getElementById("companyEmail").value;
+
+    document.getElementById("outCustomerName").innerText = document.getElementById("customerName").value;
+    document.getElementById("outCustomerAddress").innerText = document.getElementById("customerAddress").value;
+    document.getElementById("outInvoiceNo").innerText = document.getElementById("invoiceNo").value;
+    document.getElementById("outInvoiceDate").innerText = document.getElementById("invoiceDate").value;
+
+    document.getElementById("outBankName").innerText = document.getElementById("bankName").value;
+    document.getElementById("outBankAccount").innerText = document.getElementById("bankAccount").value;
+    document.getElementById("outBankIfsc").innerText = document.getElementById("bankIfsc").value;
+    document.getElementById("outBankHolder").innerText = document.getElementById("bankHolder").value;
+
+    document.getElementById("outPaymentStatus").innerText = document.getElementById("paymentStatus").value;
+    document.getElementById("outPaymentDate").innerText = document.getElementById("paymentDate").value;
+    
+    recalculateTotals();
+  }
+
+  function downloadPDF() {
+    generateInvoice(); // Make sure latest details are rendered before PDF
+    const element = document.getElementById('invoiceOutput');
+    const opt = {
+      margin:       0.3,
+      filename:     'invoice.pdf',
+      image:        { type: 'jpeg', quality: 0.98 },
+      html2canvas:  { scale: 2 },
+      jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+    };
+    html2pdf().from(element).set(opt).save();
+  }
+
+  // You need a backend for real email sending! 
+  // This demo just shows how to send the PDF as a blob to backend
+  function sendEmail() {
+    generateInvoice(); // Update details
+    const element = document.getElementById('invoiceOutput');
+    html2pdf().from(element).outputPdf('blob').then(function(pdfBlob) {
+      var formData = new FormData();
+      formData.append('email', document.getElementById('companyEmail').value);
+      formData.append('invoice', pdfBlob, 'invoice.pdf');
+      // Update the fetch URL below to your actual backend endpoint for sending email!
+      fetch('/api/send-invoice', {
+        method: 'POST',
+        body: formData
+      })
+      .then(res => res.json())
+      .then(data => alert('Email sent!'))
+      .catch(err => alert('Failed to send: ' + err));
+    });
+  }
+</script>
+
+</body>
+</html>
